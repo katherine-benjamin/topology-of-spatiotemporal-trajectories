@@ -1,0 +1,14 @@
+# muphasa-ls and treecloud are installed separately; see README.md.
+numpy==2.5.0
+scipy==1.18.0
+scikit-learn==1.8.0
+pandas==3.0.2
+h5py==3.16.0
+joblib==1.5.3
+ripser==0.6.15
+matplotlib==3.11.0
+seaborn==0.13.2
+plotly==7.1.0
+kaleido==1.4.0
+pillow==12.3.0
+pypdf==6.14.2
