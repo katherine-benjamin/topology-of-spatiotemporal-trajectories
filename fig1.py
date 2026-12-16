@@ -12,7 +12,7 @@ from matplotlib.patches import Circle, ConnectionPatch
 from pypdf import PdfReader, PdfWriter, Transformation
 from ripser import ripser
 
-from common import FIGURES, grey_below_colorscale, landscape_colorbar, scene_png, style, volume_trace
+from common import FIGURES, landscape_colorbar, scene_png, style, volume_trace
 
 N = 16
 T_GRID = np.linspace(0.0, 1.0, 241)
@@ -203,7 +203,7 @@ def panel_a(fig):
             ax.set_ylim(-1.55, 1.55)
             ax.set_aspect("equal")
             bare(ax)
-        ax.set_title(f"$H_{k}$\n{feature}", fontsize=9, fontweight="bold", linespacing=1.15)
+        ax.set_title(f"$H_{k}$\n{feature}", fontsize=9, linespacing=1.15)
         axes.append(ax)
     return axes
 
@@ -371,9 +371,8 @@ def scene(traces, ts):
     return scene_png(traces, sc, 900, 820, (10, 110, 110, 60), scale=2)
 
 
-def tent_traces(pos, cmax):
-    """The base triangle and, over each marked interval, its lambda_1 as a sheet along r, colored as in
-    the volume."""
+def tent_traces(pos):
+    """The base triangle and, over each marked interval, its lambda_1 as a sheet along r."""
     import plotly.graph_objects as go
     flat = dict(ambient=1, diffuse=0, specular=0)
     traces = [
@@ -384,8 +383,7 @@ def tent_traces(pos, cmax):
     ]
     grid = np.linspace(0, R_MAX, 240)
     u = 0.45 / np.sqrt(2)
-    cs = dict(colorscale=grey_below_colorscale(), cmin=0.0, cmax=cmax)
-    for s, e in WINDOWS:
+    for (s, e), color in zip(WINDOWS, WINDOW_COLORS):
         lam = landscape1(h1(window_dist(pos, s, e)), grid)
         nz = np.nonzero(lam > 1e-6)[0]
         ztop = min(R_MAX, grid[nz[-1]] + 0.06) if len(nz) else 0.0
@@ -394,13 +392,12 @@ def tent_traces(pos, cmax):
         i = np.arange(n - 1)
         traces += [
             go.Mesh3d(x=np.r_[np.full(n, e), xs], y=np.r_[np.full(n, s), ys], z=np.r_[z, z],
-                      i=np.r_[i, i], j=np.r_[i + n, i + n + 1], k=np.r_[i + n + 1, i + 1],
-                      intensity=np.r_[lam[m], lam[m]], showscale=False, opacity=0.6, hoverinfo="skip",
-                      lighting=flat, **cs),
+                      i=np.r_[i, i], j=np.r_[i + n, i + n + 1], k=np.r_[i + n + 1, i + 1], color=color,
+                      opacity=0.35, hoverinfo="skip", lighting=flat),
             go.Scatter3d(x=np.r_[e, xs, e], y=np.r_[s, ys, s], z=np.r_[0, z, ztop], mode="lines",
-                         line=dict(color=np.r_[0, lam[m], 0], width=5, **cs)),
+                         line=dict(color=color, width=5)),
             go.Scatter3d(x=[e, e], y=[s, s], z=[0, R_MAX], mode="lines", line=dict(color="black", width=3, dash="dot")),
-            go.Scatter3d(x=[e], y=[s], z=[0], mode="markers", marker=dict(size=5, color="black")),
+            go.Scatter3d(x=[e], y=[s], z=[0], mode="markers", marker=dict(size=7, color=color)),
         ]
     return traces
 
@@ -424,9 +421,9 @@ def lambda_field(pos, res=121, n_r=120):
 
 def panel_e(fig):
     pos = trajectories()
+    left = scene(tent_traces(pos), SCENE_TEXT_SCALE)
     svals, rgrid, F = lambda_field(pos)
     cmax = float(F.max())
-    left = scene(tent_traces(pos, cmax), SCENE_TEXT_SCALE)
     right = scene([volume_trace(F, svals, rgrid, cmax)], SCENE_TEXT_SCALE)
     gs = fig.add_gridspec(1, 3, width_ratios=[1, 0.32, 1], wspace=0.02)
     ax1, ax_mid, ax2 = (fig.add_subplot(gs[i]) for i in range(3))
